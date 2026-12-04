@@ -236,6 +236,19 @@ The chained command may also be another Syscall object.
   ! true && echo SUCCESS
   $ SUCCESS
 
+When a chained Syscall is passed on the right-hand side of And or Or (or
+wrapped with WithCwd), it is grouped in braces to preserve evaluation order,
+while left-nested chains remain flat.
+
+  :let g:or_chain = maktaba#syscall#Create('false').Or('echo FALLBACK')
+  :let g:out = maktaba#syscall#Create('false').And(g:or_chain).Call(0)
+  ! false && { false || echo FALLBACK; } 2> /tmp/* (glob)
+  :call maktaba#ensure#IsEqual('', g:out.stdout)
+  :echomsg g:or_chain.And('echo AFTER').GetCommand()
+  ~ false || echo FALLBACK && echo AFTER (verbatim)
+  :echomsg g:or_chain.WithCwd('..').GetCommand()
+  ~ cd .. && { false || echo FALLBACK; } (verbatim)
+
 
 Chained commands preserve proper escaping across both Call and CallForeground
 without double-escaping.

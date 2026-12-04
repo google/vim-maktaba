@@ -31,9 +31,13 @@ function! s:FormatCommand(syscall, special) abort
   let l:chained = get(a:syscall, '_chained', [])
   if !empty(l:chained)
     let [l:left, l:op, l:right] = l:chained
-    return join([
-        \ s:FormatCommand(l:left, a:special),
-        \ s:FormatCommand(l:right, a:special)], l:op)
+    let l:right_cmd = s:FormatCommand(l:right, a:special)
+    if !empty(get(l:right, '_chained', []))
+      " && and || have equal precedence and are left-associative in sh, so
+      " group chained right-hand operands to preserve the call structure.
+      let l:right_cmd = '{ ' . l:right_cmd . '; }'
+    endif
+    return join([s:FormatCommand(l:left, a:special), l:right_cmd], l:op)
   endif
   if maktaba#value#IsString(a:syscall.cmd)
     " A string cmd is already shell-escaped, so only escape Ex specials when
